@@ -1,4 +1,4 @@
-import type { Product, CartProduct, Catalog } from "./types";
+import type { Product, CartProduct, Catalog, Cart } from "./types";
 
 /**
  * Type guard типа Product.
@@ -51,5 +51,12 @@ export function isCartProduct(value: unknown): value is CartProduct {
 
         "count" in value &&
         typeof value.count === "number"
+    );
+}
+
+export function isCart(value: unknown): value is Cart {
+    return (
+        Array.isArray(value) && 
+        value.every(isCartProduct)
     );
 }

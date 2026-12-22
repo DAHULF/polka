@@ -24,8 +24,26 @@ export async function getCatalog(
 ): Promise<CatalogPage> {
     const catalog = await loadCatalog(refresh);
     const filteredCatalog = filterCatalog(catalog, filterParams);
+    const catalogPage = getCatalogPage(filteredCatalog, filterParams)
 
-    return getCatalogPage(filteredCatalog, filterParams);
+    return {
+        ...catalogPage,
+        catalog: catalogPage.catalog.map(product => ({ ...product })),
+    };
+}
+
+/**
+ * Возвращает массив категорий товаров.
+ * 
+ * @throws {@link Error}  Если запрос завершается с ошибкой, сервер возвращает
+ * статус неуспешной обработки запроса, полученный ответ невозможно прочитать в
+ * формате JSON, полученные данные не соответствуют типу Catalog или данные некорректны.
+ */
+export async function getCategories(): Promise<string[]> {
+    const catalog = await loadCatalog();
+    const categories = new Set(catalog.map(product => product.category));
+
+    return Array.from(categories.values());
 }
 
 /**
@@ -138,13 +156,15 @@ function getCatalogPage(catalog: Catalog, filterParams: FilterParams): CatalogPa
 function isCatalogValid(catalog: Catalog): boolean {
     const isProductValid = (product: Product) => {
         return (
+            Number.isSafeInteger(product.id) &&
             product.id > 0 &&
 
             product.title.trim().length > 0 &&
             product.title.trim().length <= 100 &&
 
+            Number.isFinite(product.price) &&
             product.price > 0 &&
-            product.price < Number.MAX_SAFE_INTEGER &&
+            product.price <= Number.MAX_SAFE_INTEGER &&
 
             product.category.trim().length > 0 &&
             product.category.trim().length <= 50 &&

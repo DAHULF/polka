@@ -1,8 +1,17 @@
 import { describe, test, expect } from "vitest";
-import { isProduct, isCartProduct } from "./guards";
+import { isProduct, isCatalog, isCartProduct, isCart } from "./guards";
 import type { Product, CartProduct } from "./types";
 
 const invalidInputs = [null, undefined, false, 42, "строка", {}, []].map(value => ({ value }));
+
+const product: Product = {
+    id: 1,
+    title: "Смарт-часы X100",
+    price: 7490,
+    category: "Гаджеты",
+    image: "https://picsum.photos/id/1/600/600",
+    description: "Водонепроницаемые, GPS, 7-дневный аккумулятор",
+};
 
 function withoutField(sample: Product | CartProduct, field: string) {
     const copy: Record<string, unknown> = { ...sample };
@@ -11,15 +20,6 @@ function withoutField(sample: Product | CartProduct, field: string) {
 }
 
 describe("isProduct()", () => {
-    const product: Product = {
-        id: 1,
-        title: "Смарт-часы X100",
-        price: 7490,
-        category: "Гаджеты",
-        image: "https://picsum.photos/id/1/600/600",
-        description: "Водонепроницаемые, GPS, 7-дневный аккумулятор",
-    };
-
     test("принимает товар со всеми обязательными полями", () => {
         expect(isProduct(product)).toBe(true);
     });
@@ -53,12 +53,33 @@ describe("isProduct()", () => {
 });
 
 describe("isCatalog()", () => {
-    test.todo("Проверки isCatalog()");
+    test("принимает пустой каталог", () => {
+        expect(isCatalog([])).toBe(true);
+    });
+
+    test("принимает массив товаров", () => {
+        expect(isCatalog([product, { ...product, id: 2 }])).toBe(true);
+    });
+
+    test("не проверяет уникальность id и допустимость цены", () => {
+        expect(isCatalog([product, { ...product, price: -1 }])).toBe(true);
+    });
+
+    test.each([
+        { reason: "null", value: null },
+        { reason: "отдельный товар", value: product },
+        { reason: "страницу каталога", value: { catalog: [product], totalProducts: 1 } },
+        { reason: "вложенный массив", value: [[product]] },
+        { reason: "массив с null между товарами", value: [product, null, product] },
+        { reason: "массив с неверным типом поля у последнего товара", value: [product, { ...product, price: "7490" }] },
+    ])("отклоняет $reason", ({ value }) => {
+        expect(isCatalog(value)).toBe(false);
+    });
 });
 
-describe("isCartProduct()", () => {
-    const cartProduct: CartProduct = { productId: 1, count: 2 };
+const cartProduct: CartProduct = { productId: 1, count: 2 };
 
+describe("isCartProduct()", () => {
     test("принимает позицию корзины с числовыми productId и count", () => {
         expect(isCartProduct(cartProduct)).toBe(true);
     });
@@ -84,5 +105,32 @@ describe("isCartProduct()", () => {
         { field: "count", value: "2" },
     ])("отклоняет неверный тип поля $field", ({ field, value }) => {
         expect(isCartProduct({ ...cartProduct, [field]: value })).toBe(false);
+    });
+});
+
+describe("isCart()", () => {
+    test("принимает пустую корзину", () => {
+        expect(isCart([])).toBe(true);
+    });
+
+    test("принимает массив позиций корзины", () => {
+        expect(isCart([cartProduct, { productId: 2, count: 1 }])).toBe(true);
+    });
+
+    test("не проверяет уникальность productId и допустимость количества", () => {
+        expect(isCart([cartProduct, { ...cartProduct, count: -1 }])).toBe(true);
+    });
+
+    test.each([
+        { reason: "null", value: null },
+        { reason: "строку JSON до разбора", value: JSON.stringify([cartProduct]) },
+        { reason: "отдельную позицию", value: cartProduct },
+        { reason: "объект с версией и массивом позиций", value: { version: 1, products: [cartProduct] } },
+        { reason: "массив товаров каталога", value: [product] },
+        { reason: "вложенный массив", value: [[cartProduct]] },
+        { reason: "массив с null между позициями", value: [cartProduct, null, cartProduct] },
+        { reason: "строковое количество у последней позиции", value: [cartProduct, { productId: 2, count: "1" }] },
+    ])("отклоняет $reason", ({ value }) => {
+        expect(isCart(value)).toBe(false);
     });
 });

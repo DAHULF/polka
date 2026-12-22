@@ -25,25 +25,26 @@ const params: FilterParams = {
     pageSize: 12,
 };
 
+const fetchMock = vi.fn<typeof fetch>();
+let getCatalog: typeof import("./catalogManager").getCatalog;
+let getCategories: typeof import("./catalogManager").getCategories;
+
+beforeEach(async () => {
+    // Повторный импорт после сброса создаёт менеджер с пустым кешем.
+    vi.resetModules();
+    vi.resetAllMocks();
+
+    // Каждый запрос получает новый Response, поскольку тело можно прочитать только один раз.
+    fetchMock.mockImplementation(async () => Response.json(catalog));
+    vi.stubGlobal("fetch", fetchMock);
+    ({ getCatalog, getCategories } = await import("./catalogManager"));
+});
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+});
+
 describe("getCatalog()", () => {
-    const fetchMock = vi.fn<typeof fetch>();
-    let getCatalog: typeof import("./catalogManager").getCatalog;
-
-    beforeEach(async () => {
-        // Повторный импорт после сброса создаёт менеджер с пустым кешем.
-        vi.resetModules();
-        vi.resetAllMocks();
-
-        // Каждый запрос получает новый Response, поскольку тело можно прочитать только один раз.
-        fetchMock.mockImplementation(async () => Response.json(catalog));
-        vi.stubGlobal("fetch", fetchMock);
-        ({ getCatalog } = await import("./catalogManager"));
-    });
-
-    afterEach(() => {
-        vi.unstubAllGlobals();
-    });
-
     test("загружает products.json только при первом обращении", async () => {
         expect(fetchMock).not.toHaveBeenCalled();
         await getCatalog(params);
@@ -227,5 +228,65 @@ describe("getCatalog()", () => {
             fetchMock.mockResolvedValueOnce(Response.json([lamp, updatedLamp]));
             expect(await getCatalog(params)).toEqual({ catalog: [updatedLamp], totalProducts: 1 });
         });
+    });
+});
+
+describe("getCategories()", () => {
+    test("возвращает каждую категорию один раз в порядке первого появления", async () => {
+        expect(await getCategories()).toEqual(["Дом", "Гаджеты"]);
+    });
+
+    test("возвращает пустой список для пустого каталога", async () => {
+        fetchMock.mockResolvedValueOnce(Response.json([]));
+        expect(await getCategories()).toEqual([]);
+    });
+
+    test("после поиска и пагинации берёт категории из полного каталога", async () => {
+        await getCatalog({ ...params, search: "лампа", pageSize: 1 });
+
+        expect(await getCategories()).toEqual(["Дом", "Гаджеты"]);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    test("при одновременном запросе категорий и товаров загружает JSON один раз", async () => {
+        const [categories, page] = await Promise.all([getCategories(), getCatalog(params)]);
+
+        expect(categories).toEqual(["Дом", "Гаджеты"]);
+        expect(page).toEqual(homePage);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    test("после обновления каталога видит новые категории и убирает исчезнувшие", async () => {
+        await getCategories();
+        const kettle: Product = { ...defaultProductData, id: 5, title: "Чайник", category: "Кухня" };
+        fetchMock.mockResolvedValueOnce(Response.json([lamp, kettle]));
+
+        await getCatalog(params, true);
+
+        expect(await getCategories()).toEqual(["Дом", "Кухня"]);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    test("передаёт ошибку первой загрузки и допускает повторную попытку", async () => {
+        const error = new TypeError("Нет соединения");
+        fetchMock.mockRejectedValueOnce(error);
+
+        await expect(getCategories()).rejects.toBe(error);
+        expect(await getCategories()).toEqual(["Дом", "Гаджеты"]);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    test("при сбое обновления категории остаются доступны из прежнего кеша", async () => {
+        await getCategories();
+        fetchMock.mockResolvedValueOnce(new Response(null, { status: 500 }));
+
+        await expect(getCatalog(params, true)).rejects.toThrow();
+        expect(await getCategories()).toEqual(["Дом", "Гаджеты"]);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    test("отклоняет каталог с некорректной категорией вместо возврата частичного списка", async () => {
+        fetchMock.mockResolvedValueOnce(Response.json([lamp, { ...chair, category: "   " }]));
+        await expect(getCategories()).rejects.toThrow();
     });
 });

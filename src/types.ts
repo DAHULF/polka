@@ -63,3 +63,16 @@ export type CartProduct = {
     readonly productId: number;
     count: number;
 };
+
+/**
+ * Тип содержимого корзины с товарами.
+ */
+export type Cart = CartProduct[];
+
+/**
+ * Тип результата внесения изменений в данные менеджера корзины.
+ */
+export type CartActionResult =
+    | "success"
+    | "memory-only"
+    | "invalid-input";
