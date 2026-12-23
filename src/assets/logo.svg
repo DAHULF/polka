@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="54" height="52" viewBox="0 0 54 52" fill="var(--color-primary, #ff4b0a)">
+    <rect id="book-left" x="10" y="1" width="8" height="32" rx="2" />
+    <rect id="book-middle" x="20" y="1" width="8" height="32" rx="2" />
+    <g id="book-right">
+        <rect x="36" y="1" width="9" height="32" rx="2" transform="rotate(-10 40.5 33)" />
+    </g>
+    <rect id="book-top" x="0" y="35" width="54" height="7" rx="3.5" />
+    <rect id="book-bottom" x="0" y="44" width="54" height="7" rx="3.5" />
+</svg>
