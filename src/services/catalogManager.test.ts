@@ -49,8 +49,15 @@ describe("getCatalog()", () => {
         expect(fetchMock).not.toHaveBeenCalled();
         await getCatalog(params);
         expect(fetchMock).toHaveBeenCalledTimes(1);
-        expect(fetchMock).toHaveBeenCalledWith(`${import.meta.env.BASE_URL}products.json`);
+        expect(fetchMock).toHaveBeenCalledWith(
+            `${import.meta.env.BASE_URL}products.json`,
+            expect.objectContaining({
+                signal: expect.any(AbortSignal),
+            }),
+        );
     });
+
+    test.todo("Через 10 секунд ожидания запрос завершается с ошибкой таймаута");
 
     describe("поиск и категории", () => {
         test.each([null, ""])("при search = %j и без категории возвращает весь каталог по порядку", async search => {
@@ -236,6 +243,8 @@ describe("getCategories()", () => {
         expect(await getCategories()).toEqual(["Дом", "Гаджеты"]);
     });
 
+    test.todo("Через 10 секунд ожидания запрос завершается с ошибкой таймаута");
+
     test("возвращает пустой список для пустого каталога", async () => {
         fetchMock.mockResolvedValueOnce(Response.json([]));
         expect(await getCategories()).toEqual([]);
@@ -289,4 +298,14 @@ describe("getCategories()", () => {
         fetchMock.mockResolvedValueOnce(Response.json([lamp, { ...chair, category: "   " }]));
         await expect(getCategories()).rejects.toThrow();
     });
+});
+
+describe("subscribeOnCatalogChanges()", () => {
+    test.todo("после первой успешной загрузки уведомляет всех подписчиков");
+    test.todo("при чтении каталога или категорий из кеша не уведомляет подписчиков");
+    test.todo("при вызове getCategories(true) уведомляет подписчиков после записи новых данных в кеш");
+    test.todo("при ошибке загрузки или обновления не уведомляет подписчиков");
+    test.todo("после отписки перестаёт уведомлять только отписавшегося подписчика");
+    test.todo("при исключении в одном обработчике продолжает уведомлять остальных подписчиков");
+    test.todo("при одновременных запросах товаров и категорий уведомляет каждого подписчика один раз за общую загрузку");
 });

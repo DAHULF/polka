@@ -9,6 +9,37 @@ let currentStatus: GetCatalogStatus = {
 }
 
 /**
+ * Множество callback-ов наблюдателей изменений данных каталога.
+ */
+const catalogObserverCallbacks = new Set<() => void>();
+
+/**
+ * Добавляет переданное функциональное выражение в множество callback-ов наблюдателей изменений данных каталога.
+ * 
+ * @param callback Добавляемый в множество callback наблюдателя.
+ */
+export function subscribeOnCatalogChanges(callback: () => void): () => void {
+    catalogObserverCallbacks.add(callback);
+
+    return () => {
+        catalogObserverCallbacks.delete(callback);
+    }
+}
+
+/**
+ * Оповещает наблюдателей об изменении данных каталога.
+ */
+function notifySubscribers() {
+    catalogObserverCallbacks.forEach(callback => {
+        try {
+            callback();
+        } catch (error) {
+            console.error(error);
+        }
+    });
+}
+
+/**
  * Возвращает каталог товаров, отфильтрованный по переданным параметрам.
  * 
  * @param filterParams Параметры фильтрации каталога.
@@ -35,12 +66,14 @@ export async function getCatalog(
 /**
  * Возвращает массив категорий товаров.
  * 
+ * @param refresh Флаг обновления данных (true - обновить имеющиеся данные).
+ * 
  * @throws {@link Error}  Если запрос завершается с ошибкой, сервер возвращает
  * статус неуспешной обработки запроса, полученный ответ невозможно прочитать в
  * формате JSON, полученные данные не соответствуют типу Catalog или данные некорректны.
  */
-export async function getCategories(): Promise<string[]> {
-    const catalog = await loadCatalog();
+export async function getCategories(refresh = false): Promise<string[]> {
+    const catalog = await loadCatalog(refresh);
     const categories = new Set(catalog.map(product => product.category));
 
     return Array.from(categories.values());
@@ -76,6 +109,8 @@ async function loadCatalog(refresh: boolean = false): Promise<Catalog> {
                             status: "success",
                             catalog,
                         };
+
+                        notifySubscribers();
 
                         return currentStatus.catalog;
                     })
@@ -188,7 +223,7 @@ function isCatalogValid(catalog: Catalog): boolean {
  * формате JSON, полученные данные не соответствуют типу Catalog или данные некорректны.
  */
 async function fetchCatalog(): Promise<Catalog> {
-    const response = await fetch(`${import.meta.env.BASE_URL}products.json`);
+    const response = await fetch(`${import.meta.env.BASE_URL}products.json`, { signal: AbortSignal.timeout(10_000) });
 
     if (!response.ok) {
         throw new Error("Error: Response received, but response.ok === false");
