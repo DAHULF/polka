@@ -35,11 +35,9 @@ export function ScrollOverlay({ direction, onScrollBy, scrollSize, show, buttonC
                     ? "left-0 justify-start bg-linear-to-r"
                     : "right-0 justify-end bg-linear-to-l",
 
-                show
-                    ? "translate-x-0 opacity-100"
-                    : "opacity-0",
+                show ? "opacity-100" : "opacity-0",
 
-                !show && (isLeft ? "-translate-x-full" : "translate-x-full"),
+                !show && (isLeft ? "motion-safe:-translate-x-full" : "motion-safe:translate-x-full"),
 
                 className
             )}

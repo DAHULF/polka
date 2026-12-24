@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import { Button } from "../ui/Button";
 import { twMerge } from "tailwind-merge";
+import { ImageWithFallback } from "../ui/ImageWithFallback";
 
 type CategoryProps = {
     name: string;
@@ -43,18 +44,19 @@ export function Category({ name, imgUrl, isSelected, className, ...props }: Cate
             aria-current={isSelected}
             { ...props }
         >
-            <img
+            <ImageWithFallback
                 src={imgUrl}
                 alt=""
                 draggable={false}
                 className={twMerge(
                     `
                         size-[4em] object-contain shrink-0
-                        transition-transform duration-300
-                        group-hover:translate-y-[-0.6em]
-                        group-active:translate-y-[0.4em] any-pointer-fine:group-active:translate-y-[-0.2em]
+                        motion-safe:transition-transform motion-safe:duration-300
+                        motion-safe:group-hover:translate-y-[-0.6em]
+                        motion-safe:group-active:translate-y-[0.4em]
+                        motion-safe:any-pointer-fine:group-active:translate-y-[-0.2em]
                     `,
-                    isSelected ? "translate-y-[-0.3em] scale-110" : ""
+                    isSelected ? "motion-safe:translate-y-[-0.3em] motion-safe:scale-110" : ""
                 )}
             />
 
@@ -63,11 +65,11 @@ export function Category({ name, imgUrl, isSelected, className, ...props }: Cate
                     twMerge(
                         `
                             block w-full truncate
-                            transition-transform duration-300
-                            group-hover:translate-y-[0.1em] group-hover:text-ink/85
-                            group-active:translate-y-0
+                            motion-safe:transition-transform motion-safe:duration-300
+                            motion-safe:group-hover:translate-y-[0.1em] group-hover:text-ink/85
+                            motion-safe:group-active:translate-y-0
                         `,
-                        isSelected ? "translate-y-[0.05em]" : ""
+                        isSelected ? "motion-safe:translate-y-[0.05em]" : ""
                     )
                 }
                 title={name}

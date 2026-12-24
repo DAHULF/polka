@@ -158,16 +158,10 @@ describe("useCategories()", () => {
             expect(fetchMock).toHaveBeenCalledTimes(2);
         });
 
-        test("при обновлении в первом экземпляре второй получает новые категории без смены флагов загрузки и повторного запроса", async () => {
+        test("при обновлении в первом экземпляре второй сохраняет прежнее состояние до уведомления и получает новые категории без дополнительного сетевого запроса", async () => {
             const first = await renderLoadedCategories();
-            const recordFlags = vi.fn();
-            const second = renderHook(function useObservedCategories() {
-                const categories = useCategories();
-                recordFlags(categories.isPending, categories.isFetching);
-                return categories;
-            });
+            const second = renderHook(useCategories);
             await waitFor(() => expect(second.result.current).toMatchObject(loaded));
-            recordFlags.mockClear();
             const request = deferred<Response>();
             fetchMock.mockReturnValueOnce(request.promise);
 
@@ -178,8 +172,31 @@ describe("useCategories()", () => {
             await act(async () => request.resolve(Response.json([lamp, kettle])));
             expect(first.result.current).toMatchObject(updated);
             expect(second.result.current).toMatchObject(updated);
-            expect(recordFlags).not.toHaveBeenCalledWith(true, expect.anything());
-            expect(recordFlags).not.toHaveBeenCalledWith(expect.anything(), true);
+            expect(fetchMock).toHaveBeenCalledTimes(2);
+        });
+
+        test("после уведомления сохраняет прежние категории и устанавливает в true только isFetching до завершения чтения из кеша", async () => {
+            const { result } = await renderLoadedCategories();
+            fetchMock.mockResolvedValueOnce(Response.json([lamp, kettle]));
+
+            // Задерживаем только выдачу данных подписчику. Менеджер сам обновляет кеш и рассылает уведомления.
+            const cacheRead = deferred<void>();
+            const getCategories = catalogManager.getCategories;
+            vi.spyOn(catalogManager, "getCategories").mockImplementation(async refresh => {
+                const categories = await getCategories(refresh);
+                if (!refresh) {
+                    await cacheRead.promise;
+                }
+                return categories;
+            });
+
+            await act(async () => {
+                await catalogManager.getCategories(true);
+            });
+            expect(result.current).toMatchObject(refreshing);
+
+            await act(async () => cacheRead.resolve());
+            expect(result.current).toMatchObject(updated);
             expect(fetchMock).toHaveBeenCalledTimes(2);
         });
 

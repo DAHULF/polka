@@ -13,6 +13,7 @@ import audioImage from "../../assets/categories/audio.png";
 import kitchenImage from "../../assets/categories/kitchen.png";
 import homeImage from "../../assets/categories/home.png";
 import accessoriesImage from "../../assets/categories/accessories.png";
+import unknownImage from "../../assets/categories/unknown.png";
 
 const categoryImages = new Map<string, string>([
     ["Все", allImage],
@@ -22,8 +23,6 @@ const categoryImages = new Map<string, string>([
     ["Дом", homeImage],
     ["Кухня", kitchenImage],
 ]);
-
-const unknownImage = "";
 
 const categoryItemStyles = `
     text-[0.8rem] min-[400px]:text-sm sm:text-base
@@ -83,10 +82,14 @@ export function CategorySelector({ category, setCategory, className, ...props }:
             return;
         }
 
+        const reducedMotion = window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+        ).matches;
+
         scrollRef.current.scrollTo({
             left: scrollRef.current.scrollLeft + scrollSize,
-            behavior: "smooth",
-        })
+            behavior: reducedMotion ? "instant" : "smooth",
+        });
     }
 
     return (
@@ -101,7 +104,7 @@ export function CategorySelector({ category, setCategory, className, ...props }:
             <div
                 className={`
                     w-full overflow-x-auto 
-                    px-2 pt-4 pb-2
+                    p-2
                     flex gap-x-1 sm:gap-x-2 justify-center-safe
 
                     scrollbar-thin scrollbar-thumb-ink/25 scrollbar-track-transparent 
