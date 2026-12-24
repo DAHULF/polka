@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
 import { ProductCardSkeleton } from "./ProductCardSkeleton";
-import type { Catalog } from "../../../types";
+import type { Catalog } from "../../types";
 import { ProductCard } from "./ProductCard";
 
 type ProductGridProps = {

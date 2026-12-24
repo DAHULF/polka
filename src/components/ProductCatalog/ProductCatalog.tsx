@@ -1,9 +1,9 @@
-import { type ComponentProps, useEffect, useState } from "react";
+import { type ComponentProps, useLayoutEffect, useRef, useState } from "react";
 import type { FilterParams } from "../../types";
 import { ErrorState } from "../ui/ErrorState";
 import { useCatalog } from "../../hooks/useCatalog";
 import { ChevronDown, SearchX } from "lucide-react";
-import { ProductGrid } from "./ProductGrid/ProductGrid";
+import { ProductGrid } from "./ProductGrid";
 import { Pagination } from "./Pagination";
 
 type ProductCatalogProps = {
@@ -16,12 +16,21 @@ const PAGE_SIZE_OPTIONS = [4, 8, 12, 16, 20];
 export function ProductCatalog({ filterInputParams, onPageChange, ...props }: ProductCatalogProps) {
     const [ pageSize, setPageSize ] = useState(PAGE_SIZE_OPTIONS[2]!);
 
-    const { data, error, isPending, refresh } = useCatalog({
+    const { currentPage } = filterInputParams;
+    const lastScrolledPage = useRef(currentPage);
+
+    const { data, error, isPending, isFetching, refresh } = useCatalog({
         ...filterInputParams,
         pageSize,
     });
 
-    useEffect(() => {
+    useLayoutEffect(() => {
+        // Пока загружается новая страница, сетка ещё показывает предыдущие товары.
+        if (isFetching || lastScrolledPage.current === currentPage) {
+            return;
+        }
+
+        lastScrolledPage.current = currentPage;
         const reducedMotion = window.matchMedia(
             "(prefers-reduced-motion: reduce)"
         ).matches;
@@ -30,7 +39,7 @@ export function ProductCatalog({ filterInputParams, onPageChange, ...props }: Pr
             top: 0,
             behavior: reducedMotion ? "instant" : "smooth",
         });
-    }, [filterInputParams.currentPage]);
+    }, [currentPage, isFetching]);
 
     return (
         <section { ...props }>
@@ -118,7 +127,7 @@ export function ProductCatalog({ filterInputParams, onPageChange, ...props }: Pr
                         );
                     }
 
-                    if (data === undefined || data.totalProducts === 0) {
+                    if (data === undefined || data.catalog.length === 0) {
                         return (
                             <div
                                 role="status"
@@ -146,7 +155,7 @@ export function ProductCatalog({ filterInputParams, onPageChange, ...props }: Pr
             <Pagination
                 className="mt-6"
                 totalPages={Math.ceil((data?.totalProducts ?? 0) / pageSize)}
-                currentPage={filterInputParams.currentPage}
+                currentPage={currentPage}
                 onPageChange={onPageChange}
             />
 

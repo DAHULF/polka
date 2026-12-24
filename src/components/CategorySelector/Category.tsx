@@ -17,7 +17,7 @@ export function Category({ name, imgUrl, isSelected, className, ...props }: Cate
                 twMerge(
                     `
                         group flex flex-col items-center gap-[0.5em] p-[0.25em]
-                        
+                        enabled:focus-visible:bg-surface
                         relative
 
                         after:absolute
@@ -36,7 +36,12 @@ export function Category({ name, imgUrl, isSelected, className, ...props }: Cate
                         motion-safe:after:ease-out
                     `,
                     isSelected
-                        ? "bg-primary/40 enabled:hover:bg-primary/25 enabled:active:bg-primary/55 after:scale-x-100"
+                        ? `
+                            bg-primary/40 after:scale-x-100
+                            enabled:hover:bg-primary/25
+                            enabled:focus-visible:bg-primary/25
+                            enabled:active:bg-primary/55
+                        `
                         : "after:scale-x-0",
                     className
                 )
@@ -53,6 +58,7 @@ export function Category({ name, imgUrl, isSelected, className, ...props }: Cate
                         size-[4em] object-contain shrink-0
                         motion-safe:transition-transform motion-safe:duration-300
                         motion-safe:group-hover:translate-y-[-0.6em]
+                        motion-safe:group-focus-visible:translate-y-[-0.6em]
                         motion-safe:group-active:translate-y-[0.4em]
                         motion-safe:any-pointer-fine:group-active:translate-y-[-0.2em]
                     `,
@@ -67,6 +73,7 @@ export function Category({ name, imgUrl, isSelected, className, ...props }: Cate
                             block w-full truncate
                             motion-safe:transition-transform motion-safe:duration-300
                             motion-safe:group-hover:translate-y-[0.1em] group-hover:text-ink/85
+                            motion-safe:group-focus-visible:translate-y-[0.1em] group-focus-visible:text-ink/85
                             motion-safe:group-active:translate-y-0
                         `,
                         isSelected ? "motion-safe:translate-y-[0.05em]" : ""

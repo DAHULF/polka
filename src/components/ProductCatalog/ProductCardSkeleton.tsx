@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { Skeleton } from "../../ui/Skeleton";
+import { Skeleton } from "../ui/Skeleton";
 import { twMerge } from "tailwind-merge";
 
 export function ProductCardSkeleton({ className, ...props }: ComponentProps<"div">) {
