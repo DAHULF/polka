@@ -35,6 +35,7 @@ const lastPage = products.slice(12);
 
 const fetchMock = vi.fn<typeof fetch>();
 const scrollToMock = vi.fn<(options: ScrollToOptions) => void>();
+const onBuy = vi.fn<(productId: number) => void>();
 let ProductCatalog: typeof import("./ProductCatalog").ProductCatalog;
 
 beforeEach(async () => {
@@ -44,6 +45,7 @@ beforeEach(async () => {
     fetchMock.mockReset().mockImplementation(async () => Response.json(products));
     vi.stubGlobal("fetch", fetchMock);
     vi.stubGlobal("scrollTo", scrollToMock.mockReset());
+    onBuy.mockClear();
 });
 
 afterEach(() => {
@@ -60,6 +62,9 @@ function CatalogHost({ currentPage, search, category, onPageChange }: Params & {
     return (
         <ProductCatalog
             filterInputParams={{ search, category, currentPage: page }}
+            renderProductAction={productId => (
+                <button type="button" onClick={() => onBuy(productId)}>Купить</button>
+            )}
             onPageChange={nextPage => {
                 onPageChange(nextPage);
                 setPage(nextPage);
@@ -419,15 +424,17 @@ describe("Компонент ProductCatalog", () => {
             expect(dialog.getByRole("img", { name: campingLamp.title })).toHaveAttribute("src", campingLamp.image);
             expect(dialog.getByText(campingLamp.description)).toBeVisible();
             expect(dialog.getByText("1 502 ₽")).toBeVisible();
-            expect(dialog.getByRole("button", { name: "Купить" })).toBeEnabled();
+            await user.click(dialog.getByRole("button", { name: "Купить" }));
+            expect(onBuy).toHaveBeenCalledExactlyOnceWith(campingLamp.id);
         });
 
         test("при нажатии на кнопку добавления в корзину оставляет диалоговое окно закрытым", async () => {
             const { user } = await renderLoadedCatalog();
             const card = within(screen.getAllByRole("article")[0]!);
 
-            await user.click(card.getByRole("button", { name: "Добавить в корзину" }));
+            await user.click(card.getByRole("button", { name: "Купить" }));
 
+            expect(onBuy).toHaveBeenCalledExactlyOnceWith(kettle.id);
             expect(screen.queryByRole("dialog", { hidden: true })).not.toBeInTheDocument();
         });
 

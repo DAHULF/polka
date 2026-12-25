@@ -1,4 +1,4 @@
-import { type ComponentProps, useLayoutEffect, useRef, useState } from "react";
+import { type ComponentProps, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import type { FilterParams } from "../../types";
 import { ErrorState } from "../ui/ErrorState";
 import { useCatalog } from "../../hooks/useCatalog";
@@ -9,11 +9,26 @@ import { Pagination } from "./Pagination";
 type ProductCatalogProps = {
     filterInputParams: Omit<FilterParams, "pageSize">;
     onPageChange: (currentPage: number) => void;
+    renderProductAction?: (productId: number) => ReactNode;
 } & ComponentProps<"section">;
 
 const PAGE_SIZE_OPTIONS = [4, 8, 12, 16, 20];
 
-export function ProductCatalog({ filterInputParams, onPageChange, ...props }: ProductCatalogProps) {
+/**
+ * Компонент каталога товаров.
+ *
+ * Отображает количество найденных по заданным параметрам фильтрации товаров,
+ * управляет количеством отображаемых на странице товаров, отображает сетку
+ * отфильтрованных товаров и управляет пагинацией.
+ *
+ * @remarks
+ * В процессе загрузки данных о товарах отображает скелетоны (количество скелетонов
+ * зависит от выбранного количества отображаемых на странице товаров).
+ *
+ * В случае возникновения ошибки загрузки отображает
+ * ErrorState с оповещением об ошибке и кнопкой для перезагрузки.
+ */
+export function ProductCatalog({ filterInputParams, onPageChange, renderProductAction, ...props }: ProductCatalogProps) {
     const [ pageSize, setPageSize ] = useState(PAGE_SIZE_OPTIONS[2]!);
 
     const { currentPage } = filterInputParams;
@@ -147,7 +162,7 @@ export function ProductCatalog({ filterInputParams, onPageChange, ...props }: Pr
                     }
 
                     return (
-                        <ProductGrid catalogData={data.catalog} />
+                        <ProductGrid catalogData={data.catalog} renderProductAction={renderProductAction} />
                     );
                 })()
             }

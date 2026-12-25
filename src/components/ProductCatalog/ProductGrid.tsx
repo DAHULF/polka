@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { twMerge } from "tailwind-merge";
 import { ProductCardSkeleton } from "./ProductCardSkeleton";
 import type { Catalog } from "../../types";
@@ -7,9 +7,13 @@ import { ProductCard } from "./ProductCard";
 type ProductGridProps = {
     catalogData?: Catalog;
     skeletonsCount?: number;
+    renderProductAction?: (productId: number) => ReactNode;
 } & ComponentProps<"div">;
 
-export function ProductGrid({ catalogData = [], skeletonsCount = 0, className, ...props }: ProductGridProps) {
+/**
+ * Компонент сетки каталога товаров.
+ */
+export function ProductGrid({ catalogData = [], skeletonsCount = 0, renderProductAction, className, ...props }: ProductGridProps) {
     return (
         <div
             className={
@@ -27,6 +31,7 @@ export function ProductGrid({ catalogData = [], skeletonsCount = 0, className, .
                     <ProductCard
                         key={product.id}
                         productData={product}
+                        action={renderProductAction?.(product.id)}
                     />
                 ))
             }

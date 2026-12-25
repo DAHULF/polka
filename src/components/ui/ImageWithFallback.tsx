@@ -3,8 +3,8 @@ import { LoaderCircle } from "lucide-react";
 import { twMerge } from "tailwind-merge";
 import FallenShelf from "../../assets/fallen-shelf.svg?react";
 
-type ImageProps = ComponentProps<"img">;            /** Тип props компонента-обёртки нативного изображения. */
-type ImageStatus = "loading" | "loaded" | "error";  /** Тип состояния загрузки изображения. */
+type ImageProps = ComponentProps<"img">;
+type ImageStatus = "loading" | "loaded" | "error";
 
 /**
  * Обёртка над нативным элементом img с индикатором

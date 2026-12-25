@@ -1,18 +1,32 @@
 import { useState } from "react";
 import { Brand } from "./components/Brand";
 import { SearchInput } from "./components/SearchInput";
-import { CartButton } from "./components/CartButton";
+import { CartButton } from "./components/Cart";
+import { CartItemControls } from "./components/Cart";
 import { CategorySelector } from "./components/CategorySelector";
 import { ProductCatalog } from "./components/ProductCatalog";
 import { twMerge } from "tailwind-merge";
 
 const containerStyles = "max-w-300 mx-auto px-6 py-2";
 
-function App() {
+/**
+ * Корневой компонент приложения.
+ *
+ * @remarks
+ * Управляет параметрами фильтрации каталога и текущей страницей.
+ * При изменении параметров фильтрации сбрасывает номер страницы до первой.
+ *
+ * Связывает компоненты каталога и корзины, передавая каталогу
+ * элементы управления количеством товара в корзине.
+ */
+export function App() {
     const [ search, setSearch ] = useState("");
     const [ category, setCategory ] = useState("Все");
     const [ currentPage, setCurrentPage ] = useState(1);
 
+    /**
+     * Обновляет параметр фильтрации и сбрасывает текущую страницу.
+     */
     function changeState<TState>(changer: (value: TState) => void, value: TState) {
         changer(value);
         setCurrentPage(1);
@@ -41,7 +55,7 @@ function App() {
                     aria-label="Поиск товаров"
                 />
 
-                <CartButton className="[grid-area:cartBtn] justify-self-end" cartSize={999} />
+                <CartButton className="[grid-area:cartBtn] justify-self-end" />
             </header>
 
             <main className={containerStyles}>
@@ -67,10 +81,9 @@ function App() {
                         currentPage,
                     }}
                     onPageChange={setCurrentPage}
+                    renderProductAction={productId => <CartItemControls productId={productId} />}
                 />
             </main>
         </>
 	);
 }
-
-export default App;

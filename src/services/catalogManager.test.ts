@@ -28,6 +28,8 @@ const params: FilterParams = {
 const fetchMock = vi.fn<typeof fetch>();
 let getCatalog: typeof import("./catalogManager").getCatalog;
 let getCategories: typeof import("./catalogManager").getCategories;
+let getProductsByIds: typeof import("./catalogManager").getProductsByIds;
+let subscribeOnCatalogChanges: typeof import("./catalogManager").subscribeOnCatalogChanges;
 
 beforeEach(async () => {
     // Повторный импорт после сброса создаёт менеджер с пустым кешем.
@@ -37,11 +39,47 @@ beforeEach(async () => {
     // Каждый запрос получает новый Response, поскольку тело можно прочитать только один раз.
     fetchMock.mockImplementation(async () => Response.json(catalog));
     vi.stubGlobal("fetch", fetchMock);
-    ({ getCatalog, getCategories } = await import("./catalogManager"));
+    ({ getCatalog, getCategories, getProductsByIds, subscribeOnCatalogChanges } = await import("./catalogManager"));
 });
 
 afterEach(() => {
     vi.unstubAllGlobals();
+});
+
+describe("Таймаут загрузки каталога", () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.useRealTimers();
+    });
+
+    test.each([
+        { name: "getCatalog", request: () => getCatalog(params) },
+        { name: "getCategories", request: () => getCategories() },
+        { name: "getProductsByIds", request: () => getProductsByIds([lamp.id]) },
+    ])("$name() прерывает запрос через 10 секунд и отклоняет промис с ошибкой TimeoutError", async ({ request }) => {
+        vi.useFakeTimers();
+        // Нативный AbortSignal.timeout не использует виртуальные таймеры Vitest.
+        vi.spyOn(AbortSignal, "timeout").mockImplementation(delay => {
+            const controller = new AbortController();
+            setTimeout(() => controller.abort(new DOMException("Время ожидания истекло", "TimeoutError")), delay);
+            return controller.signal;
+        });
+
+        // Сервер не отвечает. Как и настоящий fetch, мок отклоняет промис при отмене запроса.
+        fetchMock.mockImplementationOnce((_url, options) => new Promise<Response>((_, reject) => {
+            const signal = options?.signal;
+            signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+        }));
+
+        const result = request();
+        const signal = fetchMock.mock.calls[0]?.[1]?.signal;
+        vi.advanceTimersByTime(9_999);
+        expect(signal?.aborted).toBe(false);
+
+        vi.advanceTimersByTime(1);
+        expect(signal?.aborted).toBe(true);
+        await expect(result).rejects.toMatchObject({ name: "TimeoutError" });
+    });
 });
 
 describe("getCatalog()", () => {
@@ -56,8 +94,6 @@ describe("getCatalog()", () => {
             }),
         );
     });
-
-    test.todo("Через 10 секунд ожидания запрос завершается с ошибкой таймаута");
 
     describe("поиск и категории", () => {
         test.each([null, ""])("при search = %j и без категории возвращает весь каталог по порядку", async search => {
@@ -243,8 +279,6 @@ describe("getCategories()", () => {
         expect(await getCategories()).toEqual(["Дом", "Гаджеты"]);
     });
 
-    test.todo("Через 10 секунд ожидания запрос завершается с ошибкой таймаута");
-
     test("возвращает пустой список для пустого каталога", async () => {
         fetchMock.mockResolvedValueOnce(Response.json([]));
         expect(await getCategories()).toEqual([]);
@@ -300,12 +334,164 @@ describe("getCategories()", () => {
     });
 });
 
+describe("getProductsByIds()", () => {
+    test("возвращает найденные товары в порядке каталога, пропуская повторы и неизвестные ID", async () => {
+        const products = await getProductsByIds([deskLamp.id, 999, lamp.id, deskLamp.id]);
+
+        expect(products).toEqual([lamp, deskLamp]);
+    });
+
+    test("возвращает пустой массив, если ни один ID не найден", async () => {
+        expect(await getProductsByIds([998, 999])).toEqual([]);
+    });
+
+    test("при пустом списке ID возвращает пустой массив без загрузки каталога", async () => {
+        expect(await getProductsByIds([])).toEqual([]);
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    test("после поиска и пагинации находит товары во всём каталоге без повторной загрузки", async () => {
+        await getCatalog({ ...params, search: "лампа", pageSize: 1 });
+
+        const products = await getProductsByIds([chair.id, travelLamp.id, deskLamp.id]);
+
+        expect(products).toEqual([chair, travelLamp, deskLamp]);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    test("при изменении возвращённого товара сохраняет данные в общем кеше неизменными", async () => {
+        const [product] = await getProductsByIds([lamp.id]);
+        Object.assign(product!, { price: 1 });
+
+        expect(await getCatalog(params)).toEqual(homePage);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    test("при обновлении возвращает актуальные товары и обновляет общий кеш каталога", async () => {
+        await getCatalog(params);
+        const updatedLamp = { ...lamp, price: 990 };
+        fetchMock.mockResolvedValueOnce(Response.json([updatedLamp, deskLamp]));
+
+        const products = await getProductsByIds([lamp.id, chair.id], true);
+
+        expect(products).toEqual([updatedLamp]);
+        expect(await getCatalog(params)).toEqual({ catalog: [updatedLamp, deskLamp], totalProducts: 2 });
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    test("передаёт ошибку загрузки и позволяет повторить запрос", async () => {
+        const error = new TypeError("Нет соединения");
+        fetchMock.mockRejectedValueOnce(error);
+
+        await expect(getProductsByIds([lamp.id])).rejects.toBe(error);
+        expect(await getProductsByIds([lamp.id])).toEqual([lamp]);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+});
+
 describe("subscribeOnCatalogChanges()", () => {
-    test.todo("после первой успешной загрузки уведомляет всех подписчиков");
-    test.todo("при чтении каталога или категорий из кеша не уведомляет подписчиков");
-    test.todo("при вызове getCategories(true) уведомляет подписчиков после записи новых данных в кеш");
-    test.todo("при ошибке загрузки или обновления не уведомляет подписчиков");
-    test.todo("после отписки перестаёт уведомлять только отписавшегося подписчика");
-    test.todo("при исключении в одном обработчике продолжает уведомлять остальных подписчиков");
-    test.todo("при одновременных запросах товаров и категорий уведомляет каждого подписчика один раз за общую загрузку");
+    test("после первой успешной загрузки уведомляет всех подписчиков", async () => {
+        const first = vi.fn();
+        const second = vi.fn();
+        subscribeOnCatalogChanges(first);
+        subscribeOnCatalogChanges(second);
+
+        const request = getCatalog(params);
+        expect(first).not.toHaveBeenCalled();
+        expect(second).not.toHaveBeenCalled();
+
+        await request;
+        expect(first).toHaveBeenCalledTimes(1);
+        expect(second).toHaveBeenCalledTimes(1);
+    });
+
+    test("при чтении каталога или категорий из кеша не уведомляет подписчиков", async () => {
+        await getCatalog(params);
+        const subscriber = vi.fn();
+        subscribeOnCatalogChanges(subscriber);
+
+        await getCatalog(params);
+        await getCategories();
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(subscriber).not.toHaveBeenCalled();
+    });
+
+    test("при вызове getCategories(true) уведомляет подписчиков после записи новых данных в кеш", async () => {
+        await getCatalog(params);
+        fetchMock.mockResolvedValueOnce(Response.json([chair]));
+
+        // Читаем каталог прямо в обработчике, пока обновление ещё не вернуло результат вызывающему коду.
+        const subscriber = vi.fn(() => getCatalog(params));
+        subscribeOnCatalogChanges(subscriber);
+
+        await getCategories(true);
+
+        expect(subscriber).toHaveBeenCalledTimes(1);
+        await expect(subscriber.mock.results[0]!.value).resolves.toEqual({ catalog: [chair], totalProducts: 1 });
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    test("при ошибке загрузки или обновления не уведомляет подписчиков", async () => {
+        const subscriber = vi.fn();
+        subscribeOnCatalogChanges(subscriber);
+        const error = new TypeError("Нет соединения");
+        fetchMock.mockRejectedValueOnce(error);
+
+        await expect(getCatalog(params)).rejects.toBe(error);
+        expect(subscriber).not.toHaveBeenCalled();
+
+        await getCatalog(params);
+        expect(subscriber).toHaveBeenCalledTimes(1);
+        subscriber.mockClear();
+        fetchMock.mockRejectedValueOnce(error);
+
+        await expect(getCategories(true)).rejects.toBe(error);
+        expect(subscriber).not.toHaveBeenCalled();
+    });
+
+    test("после отписки перестаёт уведомлять только отписавшегося подписчика", async () => {
+        const first = vi.fn();
+        const second = vi.fn();
+        const unsubscribe = subscribeOnCatalogChanges(first);
+        subscribeOnCatalogChanges(second);
+        await getCatalog(params);
+        expect(first).toHaveBeenCalledTimes(1);
+        expect(second).toHaveBeenCalledTimes(1);
+
+        unsubscribe();
+        await getCategories(true);
+
+        expect(first).toHaveBeenCalledTimes(1);
+        expect(second).toHaveBeenCalledTimes(2);
+    });
+
+    test("при исключении в одном обработчике продолжает уведомлять остальных подписчиков", async () => {
+        const logError = vi.spyOn(console, "error").mockImplementation(() => {});
+        const failing = vi.fn(() => { throw new Error("Ошибка подписчика"); });
+        const next = vi.fn();
+        subscribeOnCatalogChanges(failing);
+        subscribeOnCatalogChanges(next);
+
+        try {
+            await expect(getCatalog(params)).resolves.toEqual(homePage);
+            expect(failing).toHaveBeenCalledTimes(1);
+            expect(next).toHaveBeenCalledTimes(1);
+        } finally {
+            logError.mockRestore();
+        }
+    });
+
+    test("при одновременных запросах товаров и категорий уведомляет каждого подписчика один раз за общую загрузку", async () => {
+        const first = vi.fn();
+        const second = vi.fn();
+        subscribeOnCatalogChanges(first);
+        subscribeOnCatalogChanges(second);
+
+        await Promise.all([getCatalog(params), getCategories()]);
+
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(first).toHaveBeenCalledTimes(1);
+        expect(second).toHaveBeenCalledTimes(1);
+    });
 });

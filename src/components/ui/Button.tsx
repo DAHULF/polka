@@ -14,7 +14,12 @@ const buttonVariants = cva(
             variant: {
                 primary: "bg-primary text-white enabled:hover:bg-primary/80 enabled:active:bg-primary/95",
                 secondary: "bg-ink text-white enabled:hover:bg-ink/90 enabled:active:bg-ink/80",
-                danger: "bg-red-700 text-white enabled:hover:bg-red-800 enabled:active:bg-red-900",
+                danger: [
+                    "bg-transparent text-muted",
+                    "enabled:hover:bg-primary-soft/50 enabled:hover:text-danger/80",
+                    "enabled:focus-visible:bg-primary-soft/50 enabled:focus-visible:text-danger/80",
+                    "enabled:active:bg-primary-soft enabled:active:text-danger",
+                ],
                 ghost: "bg-transparent text-ink enabled:hover:bg-surface enabled:active:bg-primary-soft",
             },
             size: {
@@ -29,6 +34,9 @@ const buttonVariants = cva(
 
 export type ButtonProps = ComponentProps<"button"> & VariantProps<typeof buttonVariants>;
 
+/**
+ * Компонент-обёртка нативного button.
+ */
 export function Button({
     className,
     type = "button",

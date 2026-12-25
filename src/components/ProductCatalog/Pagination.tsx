@@ -39,22 +39,20 @@ function getPageItems(page: number, total: number): PageItem[] {
     return [1, "left-gap", page - 1, page, page + 1, "right-gap", total];
 }
 
-/**
- * Тип props компонента Pagination.
- */
 type PaginationProps = {
     totalPages: number;
     currentPage: number;
     onPageChange: (page: number) => void;
 } & ComponentProps<"nav">;
 
-/**
- * Общие стили кнопок страниц и кнопок переключения страниц.
- */
 const buttonStyles = "size-10 rounded-xl tabular-nums @md:size-11";
 
 /**
  * Компонент пагинации для переключения страниц.
+ *
+ * @remarks
+ * Если остаётся одна страница, компонент "уезжает" вниз исчезая до обновления количества страниц.
+ * Если страницы появляются, компонент "выезжает" снизу появляясь, предварительно обновив страницы.
  */
 export function Pagination({ totalPages, currentPage, onPageChange, className, ...props }: PaginationProps) {
     const isVisible = totalPages > 1;

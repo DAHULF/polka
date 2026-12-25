@@ -4,7 +4,7 @@ import { twMerge } from "tailwind-merge";
 import { Skeleton } from "../ui/Skeleton";
 import { useCategories } from "../../hooks/useCategories";
 import { Category } from "./Category";
-import { ScrollOverlay } from "./ScrollButton";
+import { ScrollOverlay } from "./ScrollOverlay";
 import { ErrorState } from "../ui/ErrorState";
 
 import allImage from "../../assets/categories/all.png";
@@ -36,6 +36,15 @@ type CategorySelectorProps = {
     setCategory: (category: string) => void;
 } & ComponentProps<"div">;
 
+/**
+ * Компонент отображения и выбора категорий товаров.
+ * Управляет выбором категории.
+ *
+ * @remarks
+ * Помимо всех имеющихся категорий товаров сам добавляет к ним категорию "Все".
+ * Выбирает картинки для заранее ожидаемых категорий.
+ * Для остальных отображает картинку по умолчанию.
+ */
 export function CategorySelector({ category, setCategory, className, ...props }: CategorySelectorProps) {
     const { data, error, isPending, refresh } = useCategories();
 
@@ -44,6 +53,8 @@ export function CategorySelector({ category, setCategory, className, ...props }:
     const [canScrollLeft, setCanScrollLeft] = useState(false);
     const [canScrollRight, setCanScrollRight] = useState(false);
 
+    // Отображает/прячет оверлеи со стрелками и полупрозрачным градиентом
+    // которые также используется для плавного сокрытия категорий за краями контейнера
     function applyArrowButtons() {
         if (scrollRef.current === null) {
             return;
@@ -59,6 +70,8 @@ export function CategorySelector({ category, setCategory, className, ...props }:
         setCanScrollRight(rightDistance > SCROLL_THRESHOLD);
     }
 
+    // Эффект для перенастройки оверлеев при
+    // изменении размеров контейнера
     useEffect(() => {
         if (scrollRef.current === null) {
             return;
@@ -73,6 +86,8 @@ export function CategorySelector({ category, setCategory, className, ...props }:
         }
     }, []);
 
+    // Эффект для перенастройки оверлеев при
+    // изменении количества категорий
     useEffect(() => {
         applyArrowButtons();
     }, [data?.length, isPending, error]);

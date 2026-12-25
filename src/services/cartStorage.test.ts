@@ -66,9 +66,9 @@ async function expectProtectedRecord(record: string) {
     const write = vi.spyOn(Storage.prototype, "setItem");
     const cart = await loadModule();
 
-    expect(await cart.getCart()).toEqual([]);
-    expect(await cart.setCartProduct(lamp)).toBe("memory-only");
-    expect(await cart.getCart()).toEqual([lamp]);
+    expect(cart.getCart()).toEqual([]);
+    expect(cart.setCartProduct(lamp)).toBe("memory-only");
+    expect(cart.getCart()).toEqual([lamp]);
     expect(write).not.toHaveBeenCalled();
     expect(localStorage.getItem(key)).toBe(record);
 }
@@ -88,14 +88,14 @@ describe("Инициализация модуля", () => {
     test("при наличии сохранённой корзины добавляет товар к прежним позициям", async () => {
         const cart = await loadModule([chair]);
 
-        expect(await cart.setCartProduct(lamp)).toBe("success");
+        expect(cart.setCartProduct(lamp)).toBe("success");
         expectStoredCart([chair, lamp]);
     });
 
     test("при отсутствии записи сохраняет первую добавленную позицию", async () => {
         const cart = await loadModule();
 
-        expect(await cart.setCartProduct(lamp)).toBe("success");
+        expect(cart.setCartProduct(lamp)).toBe("success");
         expectStoredCart([lamp]);
     });
 
@@ -104,10 +104,10 @@ describe("Инициализация модуля", () => {
         const cart = await loadWithReadError();
         const write = vi.spyOn(Storage.prototype, "setItem");
 
-        expect(await cart.setCartProduct(lamp)).toBe("memory-only");
-        expect(await cart.setCartProduct(updatedLamp)).toBe("memory-only");
-        expect(await cart.removeCartProduct(lamp.productId)).toBe("memory-only");
-        expect(await cart.clearCart()).toBe("memory-only");
+        expect(cart.setCartProduct(lamp)).toBe("memory-only");
+        expect(cart.setCartProduct(updatedLamp)).toBe("memory-only");
+        expect(cart.removeCartProduct(lamp.productId)).toBe("memory-only");
+        expect(cart.clearCart()).toBe("memory-only");
 
         expect(write).not.toHaveBeenCalled();
         expectStoredCart([chair]);
@@ -116,9 +116,9 @@ describe("Инициализация модуля", () => {
     test("при отказе в доступе к localStorage позволяет работать с корзиной в памяти", async () => {
         const cart = await loadWithReadError();
 
-        expect(await cart.getCart()).toEqual([]);
-        expect(await cart.setCartProduct(lamp)).toBe("memory-only");
-        expect(await cart.getCart()).toEqual([lamp]);
+        expect(cart.getCart()).toEqual([]);
+        expect(cart.setCartProduct(lamp)).toBe("memory-only");
+        expect(cart.getCart()).toEqual([lamp]);
         expect(localStorage.getItem(key)).toBeNull();
     });
 
@@ -140,13 +140,13 @@ describe("Инициализация модуля", () => {
 
     test("после сбоя чтения игнорирует обновления из другой вкладки и не уведомляет подписчиков", async () => {
         const cart = await loadWithReadError();
-        await cart.setCartProduct(lamp);
+        cart.setCartProduct(lamp);
         const notify = vi.fn();
         cart.subscribeOnCartChanges(notify);
 
         changeFromOtherTab(storedCart([chair]));
 
-        expect(await cart.getCart()).toEqual([lamp]);
+        expect(cart.getCart()).toEqual([lamp]);
         expect(notify).not.toHaveBeenCalled();
     });
 });
@@ -161,7 +161,7 @@ describe("Обновление корзины из другой вкладки",
             key, storageArea: sessionStorage, newValue: storedCart([chair]),
         }));
 
-        expect(await cart.getCart()).toEqual([lamp]);
+        expect(cart.getCart()).toEqual([lamp]);
         expect(notify).not.toHaveBeenCalled();
     });
 
@@ -174,7 +174,7 @@ describe("Обновление корзины из другой вкладки",
             key: "polka:theme", storageArea: localStorage, newValue: "dark",
         }));
 
-        expect(await cart.getCart()).toEqual([lamp]);
+        expect(cart.getCart()).toEqual([lamp]);
         expect(notify).not.toHaveBeenCalled();
     });
 
@@ -184,15 +184,15 @@ describe("Обновление корзины из другой вкладки",
         cart.subscribeOnCartChanges(notify);
 
         changeFromOtherTab(storedCart([lamp, chair]));
-        expect(await cart.getCart()).toEqual([lamp, chair]);
+        expect(cart.getCart()).toEqual([lamp, chair]);
         expect(notify).toHaveBeenCalledTimes(1);
 
         changeFromOtherTab(storedCart([updatedLamp]));
-        expect(await cart.getCart()).toEqual([updatedLamp]);
+        expect(cart.getCart()).toEqual([updatedLamp]);
         expect(notify).toHaveBeenCalledTimes(2);
 
         changeFromOtherTab(null);
-        expect(await cart.getCart()).toEqual([]);
+        expect(cart.getCart()).toEqual([]);
         expect(notify).toHaveBeenCalledTimes(3);
     });
 
@@ -204,7 +204,7 @@ describe("Обновление корзины из другой вкладки",
 
         changeFromOtherTab("{");
 
-        expect(await cart.getCart()).toEqual([lamp]);
+        expect(cart.getCart()).toEqual([lamp]);
         expect(notify).not.toHaveBeenCalled();
     });
 
@@ -216,7 +216,7 @@ describe("Обновление корзины из другой вкладки",
         localStorage.clear();
         window.dispatchEvent(new StorageEvent("storage", { key: null, storageArea: localStorage }));
 
-        expect(await cart.getCart()).toEqual([]);
+        expect(cart.getCart()).toEqual([]);
         expect(notify).toHaveBeenCalledTimes(1);
     });
 });
@@ -224,74 +224,74 @@ describe("Обновление корзины из другой вкладки",
 describe("getCart()", () => {
     test("после инициализации возвращает все сохранённые позиции", async () => {
         const cart = await loadModule([lamp, chair]);
-        expect(await cart.getCart()).toEqual([lamp, chair]);
+        expect(cart.getCart()).toEqual([lamp, chair]);
     });
 
     test("после изменения количества возвращает актуальную корзину", async () => {
         const cart = await loadModule([lamp, chair]);
-        await cart.setCartProduct(updatedLamp);
+        cart.setCartProduct(updatedLamp);
 
-        expect(await cart.getCart()).toEqual([updatedLamp, chair]);
+        expect(cart.getCart()).toEqual([updatedLamp, chair]);
     });
 
     test("после ошибки инициализации возвращает пустой массив", async () => {
         const cart = await loadWithReadError();
-        expect(await cart.getCart()).toEqual([]);
+        expect(cart.getCart()).toEqual([]);
     });
 
     test("после ошибки инициализации возвращает все позиции, добавленные в память", async () => {
         const cart = await loadWithReadError();
-        await cart.setCartProduct(lamp);
-        await cart.setCartProduct(chair);
+        cart.setCartProduct(lamp);
+        cart.setCartProduct(chair);
 
-        expect(await cart.getCart()).toEqual([lamp, chair]);
+        expect(cart.getCart()).toEqual([lamp, chair]);
     });
 
     test("при изменении возвращённого массива и его элементов сохраняет кеш неизменным", async () => {
         const cart = await loadModule([lamp, chair]);
-        const copy = await cart.getCart();
+        const copy = cart.getCart();
 
         copy[0]!.count = 99;
         copy.pop();
 
-        expect(await cart.getCart()).toEqual([lamp, chair]);
+        expect(cart.getCart()).toEqual([lamp, chair]);
     });
 });
 
 describe("getCartProduct()", () => {
     test("после инициализации возвращает сохранённую позицию по ID", async () => {
         const cart = await loadModule([lamp, chair]);
-        expect(await cart.getCartProduct(chair.productId)).toEqual(chair);
+        expect(cart.getCartProduct(chair.productId)).toEqual(chair);
     });
 
     test("после ошибки инициализации возвращает добавленную в память позицию", async () => {
         const cart = await loadWithReadError();
-        await cart.setCartProduct(lamp);
+        cart.setCartProduct(lamp);
 
-        expect(await cart.getCartProduct(lamp.productId)).toEqual(lamp);
+        expect(cart.getCartProduct(lamp.productId)).toEqual(lamp);
     });
 
     test("после сбоя чтения находит по ID актуальную позицию среди нескольких добавленных", async () => {
         const cart = await loadWithReadError();
-        await cart.setCartProduct(chair);
-        await cart.setCartProduct(lamp);
-        await cart.setCartProduct(updatedLamp);
+        cart.setCartProduct(chair);
+        cart.setCartProduct(lamp);
+        cart.setCartProduct(updatedLamp);
 
-        expect(await cart.getCartProduct(lamp.productId)).toEqual(updatedLamp);
-        expect(await cart.getCartProduct(chair.productId)).toEqual(chair);
+        expect(cart.getCartProduct(lamp.productId)).toEqual(updatedLamp);
+        expect(cart.getCartProduct(chair.productId)).toEqual(chair);
     });
 
     test("для отсутствующего ID возвращает undefined", async () => {
         const cart = await loadModule([lamp]);
-        expect(await cart.getCartProduct(chair.productId)).toBeUndefined();
+        expect(cart.getCartProduct(chair.productId)).toBeUndefined();
     });
 
     test("при изменении возвращённой позиции сохраняет кеш неизменным", async () => {
         const cart = await loadModule([lamp]);
-        const copy = await cart.getCartProduct(lamp.productId);
+        const copy = cart.getCartProduct(lamp.productId);
         copy!.count = 99;
 
-        expect(await cart.getCartProduct(lamp.productId)).toEqual(lamp);
+        expect(cart.getCartProduct(lamp.productId)).toEqual(lamp);
     });
 });
 
@@ -303,10 +303,10 @@ describe("setCartProduct()", () => {
         const write = vi.spyOn(Storage.prototype, "setItem");
 
         for (const productId of invalidNumbers) {
-            expect(await cart.setCartProduct({ ...lamp, productId }), String(productId)).toBe("invalid-input");
+            expect(cart.setCartProduct({ ...lamp, productId }), String(productId)).toBe("invalid-input");
         }
 
-        expect(await cart.getCart()).toEqual([chair]);
+        expect(cart.getCart()).toEqual([chair]);
         expect(write).not.toHaveBeenCalled();
         expect(notify).not.toHaveBeenCalled();
     });
@@ -318,10 +318,10 @@ describe("setCartProduct()", () => {
         const write = vi.spyOn(Storage.prototype, "setItem");
 
         for (const count of invalidNumbers) {
-            expect(await cart.setCartProduct({ ...lamp, count }), String(count)).toBe("invalid-input");
+            expect(cart.setCartProduct({ ...lamp, count }), String(count)).toBe("invalid-input");
         }
 
-        expect(await cart.getCart()).toEqual([lamp]);
+        expect(cart.getCart()).toEqual([lamp]);
         expect(write).not.toHaveBeenCalled();
         expect(notify).not.toHaveBeenCalled();
     });
@@ -331,8 +331,8 @@ describe("setCartProduct()", () => {
         const notify = vi.fn();
         cart.subscribeOnCartChanges(notify);
 
-        expect(await cart.setCartProduct(lamp)).toBe("success");
-        expect(await cart.getCart()).toEqual([chair, lamp]);
+        expect(cart.setCartProduct(lamp)).toBe("success");
+        expect(cart.getCart()).toEqual([chair, lamp]);
         expectStoredCart([chair, lamp]);
         expect(notify).toHaveBeenCalledTimes(1);
     });
@@ -342,8 +342,8 @@ describe("setCartProduct()", () => {
         const notify = vi.fn();
         cart.subscribeOnCartChanges(notify);
 
-        expect(await cart.setCartProduct(updatedLamp)).toBe("success");
-        expect(await cart.getCart()).toEqual([updatedLamp, chair]);
+        expect(cart.setCartProduct(updatedLamp)).toBe("success");
+        expect(cart.getCart()).toEqual([updatedLamp, chair]);
         expectStoredCart([updatedLamp, chair]);
         expect(notify).toHaveBeenCalledTimes(1);
     });
@@ -351,10 +351,10 @@ describe("setCartProduct()", () => {
     test("при изменении переданного объекта сохраняет прежнее количество в кеше", async () => {
         const cart = await loadModule();
         const input = { ...lamp };
-        await cart.setCartProduct(input);
+        cart.setCartProduct(input);
         input.count = 99;
 
-        expect(await cart.getCartProduct(lamp.productId)).toEqual(lamp);
+        expect(cart.getCartProduct(lamp.productId)).toEqual(lamp);
     });
 
     test("при блокировке записи обновляет кеш, уведомляет подписчиков и возвращает memory-only", async () => {
@@ -363,8 +363,8 @@ describe("setCartProduct()", () => {
         cart.subscribeOnCartChanges(notify);
         const write = vi.spyOn(Storage.prototype, "setItem");
 
-        expect(await cart.setCartProduct(lamp)).toBe("memory-only");
-        expect(await cart.getCart()).toEqual([lamp]);
+        expect(cart.setCartProduct(lamp)).toBe("memory-only");
+        expect(cart.getCart()).toEqual([lamp]);
         expect(write).not.toHaveBeenCalled();
         expect(notify).toHaveBeenCalledTimes(1);
     });
@@ -375,8 +375,8 @@ describe("setCartProduct()", () => {
         cart.subscribeOnCartChanges(notify);
         failNextWrite();
 
-        expect(await cart.setCartProduct(updatedLamp)).toBe("memory-only");
-        expect(await cart.getCart()).toEqual([updatedLamp, chair]);
+        expect(cart.setCartProduct(updatedLamp)).toBe("memory-only");
+        expect(cart.getCart()).toEqual([updatedLamp, chair]);
         expectStoredCart([lamp, chair]);
         expect(notify).toHaveBeenCalledTimes(1);
     });
@@ -385,9 +385,9 @@ describe("setCartProduct()", () => {
         const cart = await loadModule();
         failNextWrite();
 
-        expect(await cart.setCartProduct(lamp)).toBe("memory-only");
+        expect(cart.setCartProduct(lamp)).toBe("memory-only");
         expect(localStorage.getItem(key)).toBeNull();
-        expect(await cart.setCartProduct(chair)).toBe("success");
+        expect(cart.setCartProduct(chair)).toBe("success");
         expectStoredCart([lamp, chair]);
     });
 });
@@ -399,8 +399,8 @@ describe("removeCartProduct()", () => {
         cart.subscribeOnCartChanges(notify);
         const write = vi.spyOn(Storage.prototype, "setItem");
 
-        expect(await cart.removeCartProduct(lamp.productId)).toBe("invalid-input");
-        expect(await cart.getCart()).toEqual([chair]);
+        expect(cart.removeCartProduct(lamp.productId)).toBe("invalid-input");
+        expect(cart.getCart()).toEqual([chair]);
         expectStoredCart([chair]);
         expect(write).not.toHaveBeenCalled();
         expect(notify).not.toHaveBeenCalled();
@@ -411,22 +411,22 @@ describe("removeCartProduct()", () => {
         const notify = vi.fn();
         cart.subscribeOnCartChanges(notify);
 
-        expect(await cart.removeCartProduct(lamp.productId)).toBe("success");
-        expect(await cart.getCart()).toEqual([chair]);
+        expect(cart.removeCartProduct(lamp.productId)).toBe("success");
+        expect(cart.getCart()).toEqual([chair]);
         expectStoredCart([chair]);
         expect(notify).toHaveBeenCalledTimes(1);
     });
 
     test("при блокировке записи удаляет позицию из кеша и возвращает memory-only", async () => {
         const cart = await loadWithReadError();
-        await cart.setCartProduct(lamp);
-        await cart.setCartProduct(chair);
+        cart.setCartProduct(lamp);
+        cart.setCartProduct(chair);
         const notify = vi.fn();
         cart.subscribeOnCartChanges(notify);
         const write = vi.spyOn(Storage.prototype, "setItem");
 
-        expect(await cart.removeCartProduct(lamp.productId)).toBe("memory-only");
-        expect(await cart.getCart()).toEqual([chair]);
+        expect(cart.removeCartProduct(lamp.productId)).toBe("memory-only");
+        expect(cart.getCart()).toEqual([chair]);
         expect(write).not.toHaveBeenCalled();
         expect(notify).toHaveBeenCalledTimes(1);
     });
@@ -437,8 +437,8 @@ describe("removeCartProduct()", () => {
         cart.subscribeOnCartChanges(notify);
         failNextWrite();
 
-        expect(await cart.removeCartProduct(lamp.productId)).toBe("memory-only");
-        expect(await cart.getCart()).toEqual([chair]);
+        expect(cart.removeCartProduct(lamp.productId)).toBe("memory-only");
+        expect(cart.getCart()).toEqual([chair]);
         expectStoredCart([lamp, chair]);
         expect(notify).toHaveBeenCalledTimes(1);
     });
@@ -447,8 +447,8 @@ describe("removeCartProduct()", () => {
 describe("clearCart()", () => {
     test("для пустой корзины возвращает success и оставляет её пустой", async () => {
         const cart = await loadModule([]);
-        expect(await cart.clearCart()).toBe("success");
-        expect(await cart.getCart()).toEqual([]);
+        expect(cart.clearCart()).toBe("success");
+        expect(cart.getCart()).toEqual([]);
         expectStoredCart([]);
     });
 
@@ -457,22 +457,22 @@ describe("clearCart()", () => {
         const notify = vi.fn();
         cart.subscribeOnCartChanges(notify);
 
-        expect(await cart.clearCart()).toBe("success");
-        expect(await cart.getCart()).toEqual([]);
+        expect(cart.clearCart()).toBe("success");
+        expect(cart.getCart()).toEqual([]);
         expectStoredCart([]);
         expect(notify).toHaveBeenCalledTimes(1);
     });
 
     test("при блокировке записи очищает кеш и возвращает memory-only", async () => {
         const cart = await loadWithReadError();
-        await cart.setCartProduct(lamp);
-        await cart.setCartProduct(chair);
+        cart.setCartProduct(lamp);
+        cart.setCartProduct(chair);
         const notify = vi.fn();
         cart.subscribeOnCartChanges(notify);
         const write = vi.spyOn(Storage.prototype, "setItem");
 
-        expect(await cart.clearCart()).toBe("memory-only");
-        expect(await cart.getCart()).toEqual([]);
+        expect(cart.clearCart()).toBe("memory-only");
+        expect(cart.getCart()).toEqual([]);
         expect(write).not.toHaveBeenCalled();
         expect(notify).toHaveBeenCalledTimes(1);
     });
@@ -483,8 +483,8 @@ describe("clearCart()", () => {
         cart.subscribeOnCartChanges(notify);
         failNextWrite();
 
-        expect(await cart.clearCart()).toBe("memory-only");
-        expect(await cart.getCart()).toEqual([]);
+        expect(cart.clearCart()).toBe("memory-only");
+        expect(cart.getCart()).toEqual([]);
         expectStoredCart([lamp, chair]);
         expect(notify).toHaveBeenCalledTimes(1);
     });
@@ -506,7 +506,7 @@ describe("Подписка на изменения корзины", () => {
         cart.subscribeOnCartChanges(first);
         cart.subscribeOnCartChanges(second);
 
-        await cart.setCartProduct(lamp);
+        cart.setCartProduct(lamp);
 
         expect(first).toHaveBeenCalledTimes(1);
         expect(second).toHaveBeenCalledTimes(1);
@@ -518,7 +518,7 @@ describe("Подписка на изменения корзины", () => {
         cart.subscribeOnCartChanges(notify);
         cart.subscribeOnCartChanges(notify);
 
-        await cart.setCartProduct(lamp);
+        cart.setCartProduct(lamp);
 
         expect(notify).toHaveBeenCalledTimes(1);
     });
@@ -527,11 +527,11 @@ describe("Подписка на изменения корзины", () => {
         const cart = await loadModule();
         const notify = vi.fn();
         const unsubscribe = cart.subscribeOnCartChanges(notify);
-        await cart.setCartProduct(lamp);
+        cart.setCartProduct(lamp);
         expect(notify).toHaveBeenCalledTimes(1);
 
         unsubscribe();
-        await cart.setCartProduct(chair);
+        cart.setCartProduct(chair);
 
         expect(notify).toHaveBeenCalledTimes(1);
     });
@@ -544,7 +544,7 @@ describe("Подписка на изменения корзины", () => {
         cart.subscribeOnCartChanges(second);
 
         unsubscribe();
-        await cart.setCartProduct(lamp);
+        cart.setCartProduct(lamp);
 
         expect(first).not.toHaveBeenCalled();
         expect(second).toHaveBeenCalledTimes(1);
@@ -560,7 +560,7 @@ describe("Подписка на изменения корзины", () => {
         cart.subscribeOnCartChanges(first);
         cart.subscribeOnCartChanges(second);
 
-        expect(await cart.setCartProduct(lamp)).toBe("success");
+        expect(cart.setCartProduct(lamp)).toBe("success");
         expect(first).toHaveBeenCalledTimes(1);
         expect(second).toHaveBeenCalledTimes(1);
     });
@@ -570,8 +570,8 @@ describe("Подписка на изменения корзины", () => {
         const notify = vi.fn();
         cart.subscribeOnCartChanges(notify);
 
-        await cart.getCart();
-        await cart.getCartProduct(lamp.productId);
+        cart.getCart();
+        cart.getCartProduct(lamp.productId);
 
         expect(notify).not.toHaveBeenCalled();
     });

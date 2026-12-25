@@ -2,6 +2,10 @@ import { type ComponentProps } from "react";
 import Logo from "../assets/logo.svg?react";
 import { twMerge } from "tailwind-merge";
 
+/**
+ * Компонент с логотипом и названием бренда.
+ * Представляет собой ссылку на главную страницу.
+ */
 export function Brand({ className, ...props }: ComponentProps<"a">) {
     return (
         <a

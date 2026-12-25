@@ -45,7 +45,7 @@ const storageObserverCallbacks = new Set<() => void>();     /** Множеств
 /**
  * Возвращает данные корзины из кеша.
  */
-export async function getCart(): Promise<Cart> {
+export function getCart(): Cart {
     return Array.from(cachedCart.values()).map(product => ({...product}));
 }
 
@@ -54,7 +54,7 @@ export async function getCart(): Promise<Cart> {
  * 
  * @param productId ID запрашиваемого товара.
  */
-export async function getCartProduct(productId: number): Promise<CartProduct | undefined> {
+export function getCartProduct(productId: number): CartProduct | undefined {
     const product = cachedCart.get(productId);
     return (product !== undefined) ? { ...product } : undefined;
 }
@@ -65,7 +65,7 @@ export async function getCartProduct(productId: number): Promise<CartProduct | u
  * @param product Добавляемые/обновлённые данные товара.
  * @returns Возвращает результат выполнения действия в виде значения типа CartActionResult.
  */
-export async function setCartProduct(product: CartProduct): Promise<CartActionResult> {
+export function setCartProduct(product: CartProduct): CartActionResult {
     if (!isCartProductValid(product)) {
         return "invalid-input";
     }
@@ -81,7 +81,7 @@ export async function setCartProduct(product: CartProduct): Promise<CartActionRe
  * @param productId ID удаляемого товара.
  * @returns Возвращает результат выполнения действия в виде значения типа CartActionResult.
  */
-export async function removeCartProduct(productId: number): Promise<CartActionResult> {
+export function removeCartProduct(productId: number): CartActionResult {
     if (!cachedCart.delete(productId)) {
         return "invalid-input";
     }
@@ -94,7 +94,7 @@ export async function removeCartProduct(productId: number): Promise<CartActionRe
  * 
  * @returns Возвращает результат выполнения действия в виде значения типа CartActionResult.
  */
-export async function clearCart(): Promise<CartActionResult> {
+export function clearCart(): CartActionResult {
     cachedCart.clear();
 
     return commitCartChanges();

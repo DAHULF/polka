@@ -10,6 +10,9 @@ type SearchInputProps = {
     wrapperClassName?: string;
 } & Omit<ComponentProps<"input">, "value" | "onChange" | "ref">;
 
+/**
+ * Компонент управляемого input-поля поиска.
+ */
 export function SearchInput({ search, setSearch, className, wrapperClassName, ...props }: SearchInputProps) {
     const inputRef = useRef<HTMLInputElement>(null);
 

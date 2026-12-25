@@ -9,6 +9,13 @@ type CategoryProps = {
     isSelected: boolean;
 } & ComponentProps<"button">;
 
+/**
+ * Компонент кнопки категории товаров.
+ *
+ * @remarks
+ * Не управляет выбранной категорией. Только выделяет визуально
+ * текущую категорию, если она выбрана (управляется через isSelected).
+ */
 export function Category({ name, imgUrl, isSelected, className, ...props }: CategoryProps) {
     return (
         <Button

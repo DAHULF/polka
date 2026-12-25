@@ -11,6 +11,14 @@ type ScrollOverlayProps  = {
     buttonClassName?: string;
 } & ComponentProps<"div">;
 
+/**
+ * Компонент оверлея с полупрозрачным градиентом и кнопкой прокрутки.
+ *
+ * @remarks
+ * Не управляет своим отображением.
+ * Кнопки прокрутки не отображаются на устройствах с сенсорным экраном.
+ * При direction === "left" вызывает onScrollBy с отрицательным scrollSize при нажатии на кнопку прокрутки.
+ */
 export function ScrollOverlay({ direction, onScrollBy, scrollSize, show, buttonClassName, className, ...props }: ScrollOverlayProps) {
     const isLeft = direction === "left";
     

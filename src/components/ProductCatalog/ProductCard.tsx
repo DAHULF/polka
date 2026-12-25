@@ -1,15 +1,18 @@
-import { useState, type ComponentProps } from "react";
-import { CartItemControls } from "./CartItemControls";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import type { Product } from "../../types";
 import { twMerge } from "tailwind-merge";
 import { ProductDialog } from "./ProductDialog";
-import { ProductInfo } from "./ProductInfo";
+import { ProductInfo } from "../ui/ProductInfo";
 
 type ProductCardProps = {
     productData: Product;
+    action?: ReactNode;
 } & ComponentProps<"article">;
 
-export function ProductCard({ productData, className, ...props }: ProductCardProps) {
+/**
+ * Компонент карточки товара для его отображения в сетке.
+ */
+export function ProductCard({ productData, action, className, ...props }: ProductCardProps) {
     const [isDialogOpen, setIsDialogOpen] = useState(false);
 
     return (
@@ -19,16 +22,14 @@ export function ProductCard({ productData, className, ...props }: ProductCardPro
                 variant="card"
                 isSelected={isDialogOpen}
                 onProductClick={() => setIsDialogOpen(true)}
-                action={<CartItemControls />}
+                action={action}
             />
 
             {isDialogOpen && (
                 <ProductDialog
                     productData={productData}
                     onClose={() => setIsDialogOpen(false)}
-                    onBuy={() => {
-                        // TODO: Подключить добавление товара в корзину.
-                    }}
+                    action={action}
                 />
             )}
         </article>

@@ -2,6 +2,9 @@ import type { ComponentProps } from "react";
 import { Skeleton } from "../ui/Skeleton";
 import { twMerge } from "tailwind-merge";
 
+/**
+ * Компонент скелетона для отображения состояния загрузки товара в сетке.
+ */
 export function ProductCardSkeleton({ className, ...props }: ComponentProps<"div">) {
     return (
         <div

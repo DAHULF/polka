@@ -80,6 +80,29 @@ export async function getCategories(refresh = false): Promise<string[]> {
 }
 
 /**
+ * Возвращает каталог товаров по заданным ID товаров.
+ *
+ * @param productIds Массив ID запрашиваемых товаров.
+ * @param refresh Флаг обновления данных (true - обновить имеющиеся данные).
+ *
+ * @throws {@link Error}  Если запрос завершается с ошибкой, сервер возвращает
+ * статус неуспешной обработки запроса, полученный ответ невозможно прочитать в
+ * формате JSON, полученные данные не соответствуют типу Catalog или данные некорректны.
+ */
+export async function getProductsByIds(productIds: readonly number[], refresh = false): Promise<Catalog> {
+    if (productIds.length === 0) {
+        return [];
+    }
+
+    const catalog = await loadCatalog(refresh);
+    const ids = new Set(productIds);
+
+    return catalog
+        .filter(product => ids.has(product.id))
+        .map(product => ({ ...product }));
+}
+
+/**
  * Возвращает промис запроса или обновления данных, либо каталог из кеша,
  * если такой имеется и функции не был передан флаг обновления данных.
  * 

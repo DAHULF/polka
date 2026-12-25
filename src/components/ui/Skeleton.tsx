@@ -1,6 +1,10 @@
 import type { ComponentProps } from "react";
 import { twMerge } from "tailwind-merge";
 
+/**
+ * Скелетон с анимацией движущегося градиента.
+ * Используется для отображения состояния загрузки.
+ */
 export function Skeleton({ className, ...props }: ComponentProps<"div">) {
     return (
         <div

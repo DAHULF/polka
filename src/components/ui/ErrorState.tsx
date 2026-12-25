@@ -24,6 +24,10 @@ type ErrorStateProps = {
     onRetry: () => void;
 } & ComponentProps<"div"> & VariantProps<typeof errorStateVariants>;
 
+/**
+ * Компонент для отображения состояния ошибки.
+ * Тект ошибки и поведение кнопки "Повторить" управляются вызывающим компонентом.
+ */
 export function ErrorState({ message, onRetry, variant, className, ...props }: ErrorStateProps) {
     const messageId = useId();
 
